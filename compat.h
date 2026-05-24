@@ -76,12 +76,20 @@ union nf_inet_addr {
 #  define BEFORE2632(x,y)
 # endif
 
-# if LINUX_VERSION_CODE >= KERNEL_VERSION(3,17,0)
-#  define ctl_table struct ctl_table
+# if LINUX_VERSION_CODE >= KERNEL_VERSION(6,11,0)
+#  define s_ctl_table const struct ctl_table
+# elif LINUX_VERSION_CODE >= KERNEL_VERSION(3,17,0)
+#  define s_ctl_table struct ctl_table
+# else
+#  define s_ctl_table ctl_table
 # endif
 
 # ifndef HAVE_GRSECURITY_H
-#  define ctl_table_no_const ctl_table
+#  if LINUX_VERSION_CODE >= KERNEL_VERSION(3,17,0)
+#   define ctl_table_no_const struct ctl_table
+#  else
+#   define ctl_table_no_const ctl_table
+#  endif
 # endif
 #endif
 
@@ -119,6 +127,10 @@ static inline u32 prandom_u32_max(u32 ep_ro)
 {
 	return (u32)(((u64) prandom_u32() * ep_ro) >> 32);
 }
+#endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,1,0)
+#define prandom_u32 get_random_u32
+#define prandom_u32_max get_random_u32_below
 #endif
 
 #ifndef min_not_zero
@@ -797,6 +809,16 @@ static inline bool netif_is_bridge_port(const struct net_device *dev)
 {
 	return dev->priv_flags & IFF_BRIDGE_PORT;
 }
+#endif
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4,3,0)
+#define strscpy strlcpy
+#endif
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,15,0)
+#define compat_del_timer_sync timer_delete_sync
+#else
+#define compat_del_timer_sync del_timer_sync
 #endif
 
 #endif /* COMPAT_NETFLOW_H */
